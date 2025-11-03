@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Gulshan Exposed</title>
+  <style>
+    :root{
+      --bg:#0b0b0c;
+      --card:#0f1113;
+      --muted:#9aa1a6;
+      --accent: #e6e6e6;
+      --gap:14px;
+      --max-width:1200px;
+    }
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+      background:linear-gradient(180deg,#070708 0%, #0b0b0c 100%);
+      color:var(--accent);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      display:flex;
+      justify-content:center;
+      padding:36px 20px;
+    }
+
+    .wrap{
+      width:100%;
+      max-width:var(--max-width);
+    }
+
+    header{
+      display:flex;
+      align-items:baseline;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:22px;
+    }
+    .brand{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    h1{
+      margin:0;
+      font-size:1.15rem;
+      letter-spacing:0.04em;
+      color:var(--accent);
+      font-weight:600;
+    }
+    .tag{
+      margin:0;
+      font-size:0.78rem;
+      color:var(--muted);
+    }
+
+    /* gallery grid */
+    .gallery{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap:var(--gap);
+      align-items:stretch;
+    }
+
+    /* responsive */
+    @media (max-width:980px){
+      .gallery{ grid-template-columns: repeat(2,1fr); }
+    }
+    @media (max-width:520px){
+      .gallery{ grid-template-columns: 1fr; gap:12px; }
+      h1{ font-size:1rem; }
+    }
+
+    .tile{
+      position:relative;
+      background:var(--card);
+      overflow:hidden;
+      border-radius:8px;
+      cursor:pointer;
+      min-height:150px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      transition:transform .32s cubic-bezier(.2,.9,.3,1), box-shadow .32s;
+      box-shadow: 0 6px 20px rgba(2,6,10,0.45);
+    }
+    .tile:focus{ outline:3px solid rgba(255,255,255,0.06); outline-offset:3px; }
+    .tile img{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      display:block;
+      transform-origin:center;
+      transition:transform .45s cubic-bezier(.2,.9,.3,1);
+    }
+    .tile:hover{ transform: translateY(-6px) scale(1.01); box-shadow: 0 20px 40px rgba(2,6,10,0.6); }
+    .tile:hover img{ transform: scale(1.08); }
+
+    /* subtle overlay for captions */
+    .caption{
+      position:absolute;
+      left:12px;
+      bottom:12px;
+      padding:6px 10px;
+      background:linear-gradient(180deg, rgba(0,0,0,0.0), rgba(0,0,0,0.55));
+      color:var(--accent);
+      font-size:0.82rem;
+      border-radius:6px;
+      backdrop-filter: blur(4px);
+      max-width:90%;
+      display:none; /* keep discreet; appears on keyboard focus */
+    }
+    .tile:focus .caption,
+    .tile:focus-within .caption{
+      display:block;
+    }
+
+    /* lightbox modal */
+    .lightbox{
+      position:fixed;
+      inset:0;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      background:rgba(2,4,6,0.86);
+      z-index:2000;
+      padding:28px;
+    }
+    .lightbox.open{ display:flex; }
+    .lb-inner{
+      max-width:92%;
+      max-height:92%;
+      width:980px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      position:relative;
+    }
+    .lb-img{
+      max-width:100%;
+      max-height:100%;
+      display:block;
+      border-radius:6px;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.85);
+    }
+
+    /* controls */
+    .btn{
+      position:absolute;
+      top:50%;
+      transform:translateY(-50%);
+      background:transparent;
+      border:0;
+      color:var(--accent);
+      font-size:26px;
+      padding:10px;
+      cursor:pointer;
+      user-select:none;
+      opacity:0.92;
+    }
+    .btn:focus{ outline:2px solid rgba(255,255,255,0.06); outline-offset:4px; }
+    .prev{ left:6px; }
+    .next{ right:6px; }
+
+    .close{
+      position:absolute;
+      top:10px;
+      right:10px;
+      background:transparent;
+      border:0;
+      color:var(--muted);
+      font-size:20px;
+      padding:8px;
+      cursor:pointer;
+    }
+
+    /* caption below image */
+    .lb-caption{
+      margin-top:12px;
+      color:var(--muted);
+      font-size:0.90rem;
+      text-align:center;
+      max-width:100%;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      white-space:nowrap;
+    }
+
+    /* keyboard hint small and discreet */
+    .hint{
+      margin-top:14px;
+      text-align:center;
+      color:rgba(255,255,255,0.06);
+      font-size:0.75rem;
+    }
+
+    /* minimal footer */
+    footer{
+      margin-top:20px;
+      color:var(--muted);
+      font-size:0.78rem;
+      text-align:center;
+      opacity:0.9;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="wrap" role="main">
+    <header>
+      <div class="brand" aria-hidden="false">
+        <h1>Gulshan Exposed</h1>
+        <p class="tag">Silent frames of the city</p>
+      </div>
+      <div style="align-self:center;color:var(--muted);font-size:0.86rem">Photography — discreet</div>
+    </header>
+
+    <section class="gallery" aria-label="Photography gallery">
+      <!-- Tiles: replace the src attribute values with your images. Keep the data-index in order. -->
+      <div class="tile" tabindex="0" data-index="0" data-caption="Unknown street — frame 01">
+        <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='800'><rect width='100%' height='100%' fill='%230f1113'/><g fill='%236b6f73' font-family='Arial' font-size='36' text-anchor='middle'><text x='50%' y='50%'>Replace with image: img1.jpg</text></g></svg>" alt="Placeholder 1">
+        <div class="caption">Unknown street — frame 01</div>
+      </div>
+
+      <div class="tile" tabindex="0" data-index="1" data-caption="Quiet corner — frame 02">
+        <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='900'><rect width='100%' height='100%' fill='%230f1113'/><g fill='%236b6f73' font-family='Arial' font-size='36' text-anchor='middle'><text x='50%' y='50%'>Replace with image: img2.jpg</text></g></svg>" alt="Placeholder 2">
+        <div class="caption">Quiet corner — frame 02</div>
+      </div>
+
+      <div class="tile" tabindex="0" data-index="2" data-caption="Faded neon — frame 03">
+        <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='800'><rect width='100%' height='100%' fill='%230f1113'/><g fill='%236b6f73' font-family='Arial' font-size='36' text-anchor='middle'><text x='50%' y='50%'>Replace with image: img3.jpg</text></g></svg>" alt="Placeholder 3">
+        <div class="caption">Faded neon — frame 03</div>
+      </div>
+
+      <div class="tile" tabindex="0" data-index="3" data-caption="River light — frame 04">
+        <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='900'><rect width='100%' height='100%' fill='%230f1113'/><g fill='%236b6f73' font-family='Arial' font-size='36' text-anchor='middle'><text x='50%' y='50%'>Replace with image: img4.jpg</text></g></svg>" alt="Placeholder 4">
+        <div class="caption">River light — frame 04</div>
+      </div>
+
+      <div class="tile" tabindex="0" data-index="4" data-caption="Silent skyline — frame 05">
+        <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='800'><rect width='100%' height='100%' fill='%230f1113'/><g fill='%236b6f73' font-family='Arial' font-size='36' text-anchor='middle'><text x='50%' y='50%'>Replace with image: img5.jpg</text></g></svg>" alt="Placeholder 5">
+        <div class="caption">Silent skyline — frame 05</div>
+      </div>
+
+      <div class="tile" tabindex="0" data-index="5" data-caption="Back alley — frame 06">
+        <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='900'><rect width='100%' height='100%' fill='%230f1113'/><g fill='%236b6f73' font-family='Arial' font-size='36' text-anchor='middle'><text x='50%' y='50%'>Replace with image: img6.jpg</text></g></svg>" alt="Placeholder 6">
+        <div class="caption">Back alley — frame 06</div>
+      </div>
+    </section>
+
+    <div class="hint" aria-hidden="true">Click an image to view • ← → to navigate • Esc to close</div>
+
+    <footer aria-hidden="true" style="margin-top:28px">No identifying info — images only</footer>
+  </div>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-hidden="true" aria-label="Image preview">
+    <div class="lb-inner" role="document">
+      <button class="btn prev" id="prevBtn" aria-label="Previous image" title="Previous">‹</button>
+      <img class="lb-img" id="lbImage" src="" alt="">
+      <button class="btn next" id="nextBtn" aria-label="Next image" title="Next">›</button>
+      <button class="close" id="closeBtn" aria-label="Close" title="Close">✕</button>
+    </div>
+    <div style="width:100%;max-width:980px;display:flex;flex-direction:column;align-items:center;margin-top:12px;">
+      <div class="lb-caption" id="lbCaption" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const tiles = Array.from(document.querySelectorAll('.tile'));
+      const lb = document.getElementById('lightbox');
+      const lbImage = document.getElementById('lbImage');
+      const lbCaption = document.getElementById('lbCaption');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const closeBtn = document.getElementById('closeBtn');
+
+      let current = 0;
+
+      function openLightbox(index){
+        const tile = tiles[index];
+        if(!tile) return;
+        const img = tile.querySelector('img');
+        const src = img.getAttribute('data-full') || img.src;
+        const caption = tile.getAttribute('data-caption') || '';
+        current = index;
+        lbImage.src = src;
+        lbImage.alt = caption || img.alt || '';
+        lbCaption.textContent = caption;
+        lb.classList.add('open');
+        lb.setAttribute('aria-hidden','false');
+        document.body.style.overflow = 'hidden';
+        // focus for keyboard nav
+        closeBtn.focus();
+      }
+
+      function closeLightbox(){
+        lb.classList.remove('open');
+        lb.setAttribute('aria-hidden','true');
+        document.body.style.overflow = '';
+        lbImage.src = '';
+      }
+
+      function showNext(){
+        openLightbox((current + 1) % tiles.length);
+      }
+      function showPrev(){
+        openLightbox((current - 1 + tiles.length) % tiles.length);
+      }
+
+      tiles.forEach((t,i)=>{
+        t.addEventListener('click', ()=> openLightbox(i));
+        t.addEventListener('keydown', (e)=>{
+          if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLightbox(i); }
+        });
+      });
+
+      nextBtn.addEventListener('click', showNext);
+      prevBtn.addEventListener('click', showPrev);
+      closeBtn.addEventListener('click', closeLightbox);
+
+      // click outside to close
+      lb.addEventListener('click', (e)=>{
+        if(e.target === lb) closeLightbox();
+      });
+
+      // keyboard nav
+      document.addEventListener('keydown', (e)=>{
+        if(lb.classList.contains('open')){
+          if(e.key === 'Escape') closeLightbox();
+          else if(e.key === 'ArrowRight') showNext();
+          else if(e.key === 'ArrowLeft') showPrev();
+        }
+      });
+
+      // prevent focus on elements behind the modal when open
+      document.addEventListener('focus', function(e){
+        if(lb.classList.contains('open') && !lb.contains(e.target)){
+          e.stopPropagation();
+          closeBtn.focus();
+        }
+      }, true);
+
+      // lazy progressive loading: swap data-full if available (helper for when user replaces with local high-res)
+      window.addEventListener('load', ()=>{
+        tiles.forEach(t=>{
+          const img = t.querySelector('img');
+          if(!img.complete){
+            img.loading = 'lazy';
+          }
+        });
+      });
+
+    })();
+  </script>
+</body>
+</html>
+
